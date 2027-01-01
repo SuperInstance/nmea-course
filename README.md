@@ -1,5 +1,7 @@
 # nmea-course
 
+[Source](https://github.com/SuperInstance/nmea-course) · [API docs](https://docs.rs/nmea-course) · [crates.io](https://crates.io/crates/nmea-course)
+
 `nmea-course` turns NMEA 0183 VTG, HDT, and GLL sentences into ground facts. A fact is a predicate, integer or atom arguments, a source id, and the original sentence. The crate checks the checksum before it emits anything. A rejected sentence produces no facts.
 
 This is a lifter. It does not open a serial port, answer queries, or store facts in a database. `nmea-lift` stays the crate for GGA, DPT, DBT, and RMC.
@@ -106,6 +108,15 @@ The battle tests lift one good VTG, one good HDT, one GLL status `A`, one GLL st
 3. Treat units as integers. Do not convert `cog_e1deg` or `lat_e4min` through floating point if a later check needs the same integer.
 4. Pass `facts_as_lines` to a query engine only after you have dropped rejected lines.
 5. Read [docs/guide.md](docs/guide.md) for the field layout and [docs/agents.md](docs/agents.md) for the call contract.
+
+## Related crates
+
+- [`nmea-lines`](https://crates.io/crates/nmea-lines): frames bytes into sentences first
+- [`nmea-lift`](https://crates.io/crates/nmea-lift): lifts GGA, DPT, DBT and RMC
+- [`nmea-mwv`](https://crates.io/crates/nmea-mwv): lifts MWV wind
+- [`nmea-void`](https://crates.io/crates/nmea-void): names a GLL status `V` as VOID
+- [`nmea-quantity`](https://crates.io/crates/nmea-quantity): gives a lifted integer its scale and unit
+- [`closed-kb`](https://crates.io/crates/closed-kb): answers questions over the facts
 
 ## License
 

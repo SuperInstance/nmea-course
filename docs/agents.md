@@ -32,6 +32,10 @@
 - GLL status must be `A` or `V`.
 - Unknown sentence ids, including `GGA`, `DPT`, `DBT`, and `RMC`, are `UnknownSentence`.
 
+## Does not prove
+
+A good checksum does not prove that the sensor is correct or that the talker is the intended device. A lifted VTG course is not a heading. GLL status `V` does not by itself become VOID.
+
 ## Out of scope
 
 Serial I/O, framing, GGA, DPT, DBT, RMC, AIS, Quilt storage, query answering, surface-depth arithmetic, and endpoint generation. Those jobs belong to the caller or to `nmea-lift` and `nmea-lines`.
