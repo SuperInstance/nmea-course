@@ -77,7 +77,7 @@ An empty VTG course, knot, or mode field emits no fact for that field. A present
 
 VTG mode, when present, must be one of `A`, `D`, `E`, `M`, `N`, `S`, or `P`. Those letters are the NMEA 0183 v2.3 set plus the v4.10 precise letter `P`. Any other letter is malformed.
 
-HDT requires unit `T`. Heading uses tenths of a degree, so a second fractional digit is rejected. Heading stops at 360.0 degrees, the same cap `nmea-lift` uses for RMC course.
+HDT requires unit `T`. Heading uses tenths of a degree, so further digits round to the nearest tenth: `274.07` is stored as `2741`. Heading stops at 360.0 degrees, the same cap `nmea-lift` uses for RMC course.
 
 GLL status `V` emits `gll_status` and does not invent coordinates. Status other than `A` or `V` is malformed. GLL reuses the same hemisphere and degree checks as `nmea-lift`.
 
@@ -93,7 +93,7 @@ Any two-letter talker is accepted. The sentence id is the last three characters 
 | `UnknownSentence` | the id is not `VTG`, `HDT`, or `GLL` |
 | `Malformed` | a required field is missing, non-numeric, or out of range |
 
-A malformed sentence with a good checksum is still rejected. Minutes of 60 or more are out of range. Latitude past 90 degrees and longitude past 180 degrees are out of range. `9000.000,N` and `18000.000,E` stay valid. A latitude hemisphere other than `N` or `S`, or a longitude hemisphere other than `E` or `W`, is malformed. Course, heading, and speed extra fractional digits are rejected because the stored units are tenths of a degree and thousandths of a knot.
+A malformed sentence with a good checksum is still rejected. Minutes of 60 or more are out of range. Latitude past 90 degrees and longitude past 180 degrees are out of range. `9000.000,N` and `18000.000,E` stay valid. A latitude hemisphere other than `N` or `S`, or a longitude hemisphere other than `E` or `W`, is malformed. Digits past the stored unit round to the nearest unit, half up: a tenth of a degree, a thousandth of a knot, a ten-thousandth of a minute of position. `lifted_from` keeps the digits as sent.
 
 ## Level 4 — what a successful lift does not prove
 
