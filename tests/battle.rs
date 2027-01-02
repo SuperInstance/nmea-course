@@ -163,9 +163,8 @@ fn vtg_mode_outside_the_documented_set_is_rejected() {
 }
 
 #[test]
-fn hdt_requires_t_and_rejects_extra_heading_decimals() {
+fn hdt_requires_t_and_a_heading() {
     assert_malformed_no_facts(&sentence("HEHDT,274.0,M"));
-    assert_malformed_no_facts(&sentence("HEHDT,274.07,T"));
     assert_malformed_no_facts(&sentence("HEHDT,,T"));
 }
 
@@ -251,4 +250,43 @@ fn every_single_bit_checksum_flip_is_rejected() {
             other => panic!("bit {bit}: {other:?}"),
         }
     }
+}
+
+fn lifted(body: &str) -> Vec<nmea_course::Fact> {
+    match lift_sentence("nmea1", &sentence(body)) {
+        Lifted::Facts(facts) => facts,
+        other => panic!("{body}: {other:?}"),
+    }
+}
+
+#[test]
+fn extra_digits_round_to_the_stored_unit() {
+    for (sent, tenths) in [
+        ("274.07", 2741),
+        ("274.049", 2740),
+        ("274.05", 2741),
+        ("359.96", 3600),
+    ] {
+        let facts = lifted(&format!("HEHDT,{sent},T"));
+        assert_eq!(int_pred(&facts, "heading_e1deg"), tenths, "{sent}");
+    }
+    assert_malformed_no_facts(&sentence("HEHDT,360.05,T"));
+    // Both forms are in Signal K's public sample logs.
+    let facts = lifted("IIVTG,224.44,T,224.44,M,5.81,N,,,D");
+    assert_eq!(int_pred(&facts, "cog_e1deg"), 2244);
+    assert_eq!(int_pred(&facts, "sog_milliknots"), 5810);
+    let facts = lifted("GPGLL,5310.81257,N,00525.70577,E,200255.00,A,D");
+    assert_eq!(
+        int_pred(&facts, "lat_e4min"),
+        (53 * 60 + 10) * 10_000 + 8126
+    );
+    assert_eq!(int_pred(&facts, "lon_e4min"), (5 * 60 + 25) * 10_000 + 7058);
+}
+
+#[test]
+fn minutes_are_judged_as_sent() {
+    let facts = lifted("GPGLL,5359.99999,N,00525.0,E,200255.00,A");
+    assert_eq!(int_pred(&facts, "lat_e4min"), 54 * 60 * 10_000);
+    assert_malformed_no_facts(&sentence("GPGLL,5360.0,N,00525.0,E,200255.00,A"));
+    assert_malformed_no_facts(&sentence("GPGLL,5360.00001,N,00525.0,E,200255.00,A"));
 }

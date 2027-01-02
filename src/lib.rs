@@ -339,7 +339,9 @@ fn parse_coord(
     }
     let degrees: i64 = deg_text.parse().map_err(|_| format!("{name} degrees"))?;
     let minutes_e4 = parse_decimal_scaled(min_text, 4).map_err(|_| format!("{name} minutes"))?;
-    if minutes_e4 >= 60 * 10_000 {
+    // Judge the digits as sent: 59.99999 is in range and rounds to 60.0000, 60.0 is not.
+    let whole_minutes = min_text.split('.').next().unwrap_or("");
+    if minutes_e4 > 60 * 10_000 || whole_minutes.parse::<i64>().map_or(true, |m| m >= 60) {
         return Err(format!("{name} minutes out of range"));
     }
     let abs_e4min = degrees * 60 * 10_000 + minutes_e4;
@@ -370,7 +372,7 @@ fn parse_course_e1deg(text: &str, name: &str) -> Result<i64, String> {
 }
 
 /// Parse a non-negative decimal into an integer scaled by 10^scale.
-/// Extra fractional digits are rejected. Missing fraction means zeros.
+/// Digits past the scale round to the nearest unit, half up. Missing fraction means zeros.
 fn parse_decimal_scaled(text: &str, scale: u32) -> Result<i64, ()> {
     if text.is_empty() || text.starts_with('-') {
         return Err(());
@@ -382,9 +384,11 @@ fn parse_decimal_scaled(text: &str, scale: u32) -> Result<i64, ()> {
     if whole.is_empty() || !whole.bytes().all(|b| b.is_ascii_digit()) {
         return Err(());
     }
-    if !frac.bytes().all(|b| b.is_ascii_digit()) || frac.len() as u32 > scale {
+    if !frac.bytes().all(|b| b.is_ascii_digit()) {
         return Err(());
     }
+    let (frac, rest) = frac.split_at(frac.len().min(scale as usize));
+    let round_up = i64::from(rest.bytes().next().is_some_and(|b| b >= b'5'));
     let mut value: i64 = whole.parse().map_err(|_| ())?;
     let mut frac_value: i64 = if frac.is_empty() {
         0
@@ -397,7 +401,10 @@ fn parse_decimal_scaled(text: &str, scale: u32) -> Result<i64, ()> {
     for _ in 0..scale {
         value = value.checked_mul(10).ok_or(())?;
     }
-    value.checked_add(frac_value).ok_or(())
+    value
+        .checked_add(frac_value)
+        .and_then(|v| v.checked_add(round_up))
+        .ok_or(())
 }
 
 #[cfg(test)]
